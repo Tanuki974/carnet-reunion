@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Carnet Réunion</title>
+<meta name="description" content="Mes lieux visités à La Réunion, sur une carte.">
+<meta name="theme-color" content="#0b5f68">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Carte de La Réunion"></div>
+
+<header id="top">
+  <div class="search">
+    <input id="q" type="search" placeholder="Chercher dans mes lieux" aria-label="Chercher dans mes lieux" autocomplete="off" enterkeyhint="search">
+    <button id="menuBtn" aria-label="Carte et sauvegarde"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="chips" role="group" aria-label="Filtrer par catégorie"></div>
+</header>
+
+<div id="cross" hidden aria-hidden="true"></div>
+<div id="placing" hidden>
+  <p>Déplacez la carte pour mettre la pointe au bon endroit.</p>
+  <div class="row"><button id="placeCancel">Annuler</button><button id="placeOk" class="main">Placer ici</button></div>
+</div>
+
+<nav id="bar">
+  <button id="listBtn"><span id="count">0 lieu</span></button>
+  <button id="gpsBtn" aria-label="Me localiser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button id="addBtn" class="main">Ajouter</button>
+</nav>
+
+<section id="sheet" hidden role="dialog" aria-labelledby="sheetTitle">
+  <div class="head"><h2 id="sheetTitle" tabindex="-1"></h2><button id="sheetClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="sheetBody"></div>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
