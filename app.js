@@ -2,6 +2,7 @@
 const CATS = {
   site:  { nom: 'Site touristique', court: 'Sites', c: '#c2410c', ico: '<path d="M3 19 9 8l4 6 2-3 6 8z"/>' },
   resto: { nom: 'Resto', court: 'Restos', c: '#93265f', ico: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10"/>' },
+  dodo:  { nom: 'Hébergement', court: 'Hébergements', c: '#8a5a00', ico: '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>' },
   coin:  { nom: 'Coin à retenir', court: 'Coins', c: '#0b6f7a', ico: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>' },
   rando: { nom: 'Rando', court: 'Randos', c: '#4b3fd1', ico: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>' },
   autre: { nom: 'Autre', court: 'Autres', c: '#4b5563', ico: '<circle cx="12" cy="12" r="5"/>' },
