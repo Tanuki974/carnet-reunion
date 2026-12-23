@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Carnet Réunion</title>
 <meta name="description" content="Mes lieux visités à La Réunion, sur une carte.">
-<meta name="theme-color" content="#0b5f68">
+<meta name="theme-color" content="#abd5e9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script>{ const t = localStorage.getItem('theme'); document.documentElement.dataset.theme = t === 'sombre' || (t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'sombre' : 'clair'; }</script>
 </head>
 <body>
 <div id="map" aria-label="Carte de La Réunion"></div>
@@ -18,7 +19,7 @@
 <header id="top">
   <div class="search">
     <input id="q" type="search" placeholder="Chercher dans mes lieux" aria-label="Chercher dans mes lieux" autocomplete="off" enterkeyhint="search">
-    <button id="menuBtn" aria-label="Carte et sauvegarde"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="menuBtn" aria-label="Carte et réglages"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div id="chips" role="group" aria-label="Filtrer par catégorie"></div>
 </header>
@@ -30,12 +31,13 @@
 </div>
 
 <nav id="bar">
-  <button id="listBtn"><span id="count">0 lieu</span></button>
+  <button id="listBtn"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span id="count">0 lieu</span></button>
   <button id="gpsBtn" aria-label="Me localiser"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-  <button id="addBtn" class="main">Ajouter</button>
+  <button id="addBtn" class="main"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
 </nav>
 
 <section id="sheet" hidden role="dialog" aria-labelledby="sheetTitle">
+  <div id="scene"></div>
   <div class="head"><h2 id="sheetTitle" tabindex="-1"></h2><button id="sheetClose" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="sheetBody"></div>
 </section>

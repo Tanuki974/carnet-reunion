@@ -1,21 +1,54 @@
 'use strict';
 const CATS = {
-  site:  { nom: 'Site touristique', court: 'Sites', c: '#c2410c', ico: '<path d="M3 19 9 8l4 6 2-3 6 8z"/>' },
-  resto: { nom: 'Resto', court: 'Restos', c: '#93265f', ico: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10"/>' },
-  dodo:  { nom: 'Hébergement', court: 'Hébergements', c: '#8a5a00', ico: '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>' },
-  coin:  { nom: 'Coin à retenir', court: 'Coins', c: '#0b6f7a', ico: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>' },
-  rando: { nom: 'Rando', court: 'Randos', c: '#4b3fd1', ico: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>' },
-  autre: { nom: 'Autre', court: 'Autres', c: '#4b5563', ico: '<circle cx="12" cy="12" r="5"/>' },
+  site:  { nom: 'Site touristique', court: 'Sites', c: 'var(--c-site)', ico: '<path d="M3 19 9 8l4 6 2-3 6 8z"/>' },
+  resto: { nom: 'Resto', court: 'Restos', c: 'var(--c-resto)', ico: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10"/>' },
+  dodo:  { nom: 'Hébergement', court: 'Hébergements', c: 'var(--c-dodo)', ico: '<path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/>' },
+  coin:  { nom: 'Coin à retenir', court: 'Coins', c: 'var(--c-coin)', ico: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>' },
+  rando: { nom: 'Rando', court: 'Randos', c: 'var(--c-rando)', ico: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>' },
+  autre: { nom: 'Autre', court: 'Autres', c: 'var(--c-autre)', ico: '<circle cx="12" cy="12" r="5"/>' },
 };
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const svg = (ico) => `<svg viewBox="0 0 24 24">${ico}</svg>`;
 const dot = cat => { const s = el('span', { className: 'dot', innerHTML: svg(CATS[cat].ico) }); s.style.setProperty('--c', CATS[cat].c); return s; };
-const pinSvg = (c, ico) => `<svg viewBox="0 0 36 46"><path d="M18 45C14 36 2 29 2 17a16 16 0 0 1 32 0c0 12-12 19-16 28z" fill="${c}" stroke="#fff" stroke-width="2"/><g transform="translate(8 7) scale(.84)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</g></svg>`;
+const pinSvg = (c, ico) => `<svg viewBox="0 0 36 46"><path d="M18 45C14 36 2 29 2 17a16 16 0 0 1 32 0c0 12-12 19-16 28z" fill="${c}" stroke="var(--pin)" stroke-width="2"/><g transform="translate(8 7) scale(.84)" fill="none" stroke="var(--pin)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ico}</g></svg>`;
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
-const frDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const frDate = (s, month = 'long') => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month, year: 'numeric' }); };
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+/* ---------- Dessins des fiches ---------- */
+// Un petit paysage par catégorie, colorié par le style (s1 à s5).
+const SCENES = {
+  site: '<path class="s2" d="M0 96 70 62l44 20 62-52 20 12 18-10 66 58 52-22 68 30v52H0z"/><path class="s3" d="m176 30 20 12 18-10 26 23-20 5-14-8-18 12-24-10z"/><path class="s4" d="M0 122c70-26 130-8 200-4s130-24 200-8v40H0z"/>',
+  resto: '<path class="s2" d="M0 104c80-10 130-34 210-26s130 14 190-4v76H0z"/><path class="s5" d="M206 60v72M176 132h60"/><path class="s3" d="M126 66c10-34 44-50 80-50s70 16 80 50c-26-8-52-8-80-8s-54 0-80 8z"/><path class="s4" d="M0 130h400v20H0z"/>',
+  dodo: '<path class="s2" d="M0 90 80 44l70 40 84-54 76 50 90-30v100H0z"/><path class="s4" d="M0 126c90-18 190-16 400-6v30H0z"/><path class="s3" d="M160 92h84v36h-84z"/><path class="s5f" d="m150 94 52-34 52 34z"/><path class="s1" d="M194 104h16v24h-16z"/>',
+  coin: '<path class="s2" d="M0 90h400v60H0z"/><path class="s3" d="M0 90h400v14c-60 8-110-2-190 4S70 100 0 108z" opacity=".55"/><path class="s4" d="M0 134c90-22 190-14 250-2s100 8 150 4v14H0z"/><path class="s5" d="M116 132c0-30 6-56 20-78"/><path class="s5f" d="M136 54c-20-16-42-14-54 2 18-4 34-4 54-2zm0 0c-6-22-26-32-46-26 18 4 32 12 46 26zm0 0c8-20 28-28 46-20-18 2-32 8-46 20zm0 0c20-10 42-2 48 16-14-10-28-14-48-16zm0 0c-12 6-20 18-18 34 6-14 10-22 18-34z"/>',
+  rando: '<path class="s2" d="M0 88 60 50l50 24 72-46 66 48 46-30 106 54v50H0z"/><path class="s4" d="M0 116c60-20 120-24 190-8s140 8 210-14v56H0z"/><path class="tr" d="M30 146c50-24 110 6 150-18s-10-32 20-50 6-30-16-46"/><path class="s5" d="M182 30V8"/><path class="s3" d="m183 8 22 7-22 8z"/>',
+  autre: '<path class="s2" d="M0 96c70-40 130-40 200-14s130 0 200-26v94H0z"/><path class="s4" d="M0 124c80-24 140-10 210-4s120-14 190-10v40H0z"/>',
+};
+const scene = cat => `<svg viewBox="0 4 400 146" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="s1" cx="84" cy="36" r="20"/>${SCENES[cat]}</svg>`;
+// Profil d'altitude : seulement si la trace contient les altitudes.
+function profil(p) {
+  const pts = p.trace.flat(); if (!pts.every(q => q[2] != null)) return '';
+  let x = 0; const xy = pts.map((q, i) => [x += i ? dist(pts[i - 1], q) : 0, q[2]]), hs = xy.map(q => q[1]), lo = Math.min(...hs), hi = Math.max(...hs), W = 340, H = 76;
+  const d = xy.map(([a, h]) => `${(a / x * W).toFixed(1)} ${(H - 4 - (h - lo) / (hi - lo || 1) * (H - 12)).toFixed(1)}`).join('L');
+  const f = el('figure', { className: 'profil', innerHTML: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude, de ${lo} à ${hi} m"><path class="aire" d="M0 ${H}L${d}L${W} ${H}z"/><path class="trait" d="M${d}"/></svg>` });
+  f.append(el('figcaption', {}, el('span', { textContent: `Point bas ${lo.toLocaleString('fr-FR')} m` }), el('span', { textContent: `Point haut ${hi.toLocaleString('fr-FR')} m` }))); return f;
+}
+const ICO = { aller: '<path d="m4 11 16-7-7 16-2-7z"/>', modif: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>' };
+
+/* ---------- Clair ou sombre : le réglage du téléphone, sauf choix fait dans le menu ---------- */
+const THEMES = { auto: 'Automatique', clair: 'Clair', sombre: 'Sombre' }, nuit = matchMedia('(prefers-color-scheme: dark)');
+let theme = Object.hasOwn(THEMES, localStorage.getItem('theme') ?? '') ? localStorage.getItem('theme') : 'auto';
+function setTheme(t) {
+  theme = t; localStorage.setItem('theme', t);
+  const sombre = t === 'sombre' || (t === 'auto' && nuit.matches);
+  document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair';
+  document.querySelector('meta[name=theme-color]').content = sombre ? '#1b1a1d' : '#abd5e9';
+}
+setTheme(theme);
+nuit.addEventListener('change', () => setTheme(theme));
+
 let toastT;
 function toast(msg) { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4000); }
 
@@ -98,8 +131,12 @@ const FONDS = {
 const map = L.map('map', { zoomControl: false, maxBounds: ILE.pad(.6), maxBoundsViscosity: .8, minZoom: 9, maxZoom: 19, zoomSnap: .5 });
 map.attributionControl.setPrefix('');
 map.fitBounds(ILE);
+// La mer continue au-delà du plan de l'IGN, qui s'arrête à un rectangle autour de l'île.
+map.createPane('mer').style.zIndex = 250;
+const mer = L.polygon([[[-35, 35], [-35, 75], [-5, 75], [-5, 35]], [[-21.445, 55.205], [-21.445, 55.876], [-20.82, 55.876], [-20.82, 55.205]]], { pane: 'mer', stroke: false, fillColor: '#abd5e9', fillOpacity: 1, interactive: false, renderer: L.svg({ pane: 'mer', padding: .5 }) });
+const habiller = () => { $('map').classList.toggle('photo', fond === 'photo'); fond === 'plan' ? mer.addTo(map) : mer.remove(); };
 let fond = localStorage.getItem('fond') === 'photo' ? 'photo' : 'plan';
-FONDS[fond].layer.addTo(map);
+FONDS[fond].layer.addTo(map); habiller();
 let tileWarned = false;
 const ilePrete = ('caches' in self ? ile.ouvrir() : Promise.resolve(false)).then(ok => { if (ok) redessiner(); }, () => {});
 for (const [k, f] of Object.entries(FONDS)) f.layer.on('tileerror', async () => {
@@ -107,7 +144,7 @@ for (const [k, f] of Object.entries(FONDS)) f.layer.on('tileerror', async () => 
   if (tileWarned || (k === 'plan' && ile.index)) return; tileWarned = true;
   toast(k === 'photo' ? 'La vue aérienne demande du réseau. Passez au plan dans le menu.' : 'Le fond de carte ne se charge pas. Vos lieux restent disponibles.');
 });
-function setFond(k) { map.removeLayer(FONDS[fond].layer); fond = k; tileWarned = false; FONDS[k].layer.addTo(map); localStorage.setItem('fond', k); }
+function setFond(k) { map.removeLayer(FONDS[fond].layer); fond = k; tileWarned = false; FONDS[k].layer.addTo(map); habiller(); localStorage.setItem('fond', k); }
 
 /* ---------- Lieux ---------- */
 let lieux = [], sel = null;
@@ -124,7 +161,7 @@ function drawTraces(vis) {
   traces.clear();
   for (const p of vis) if (p.trace && draw?.p.id !== p.id) {
     const on = p.id === sel, line = (color, weight, opacity = 1) => L.polyline(p.trace, { color, weight, opacity, bubblingMouseEvents: false });
-    const g = L.featureGroup([line('#fff', on ? 10 : 7, .9), line(CATS.rando.c, on ? 6 : 4), line('#000', 28, 0)]).on('click', e => draw ? addPoint(e.latlng) : showDetail(p.id)).addTo(map);
+    const g = L.featureGroup([line('var(--lisere)', on ? 10 : 7, .9), line(CATS.rando.c, on ? 6 : 4), line('#000', 28, 0)]).on('click', e => draw ? addPoint(e.latlng) : showDetail(p.id)).addTo(map);
     if (on) g.bringToFront();
     traces.set(p.id, g);
   }
@@ -146,6 +183,7 @@ function render() {
 }
 $('chips').append(...Object.entries(CATS).map(([k, c]) => {
   const b = el('button', { type: 'button', onclick() { actifs.has(k) ? actifs.delete(k) : actifs.add(k); b.setAttribute('aria-pressed', actifs.has(k)); render(); } }, dot(k), c.court);
+  b.style.setProperty('--c', c.c);
   b.setAttribute('aria-pressed', 'true'); return b;
 }));
 $('q').oninput = render;
@@ -157,6 +195,8 @@ function pushBack() { if (!history.state?.ouvert) history.pushState({ ouvert: tr
 function popBack() { if (history.state?.ouvert) { ignorePop = true; history.back(); } }
 function openSheet(v, title, ...kids) {
   view = v; $('sheetTitle').textContent = title; $('sheetBody').replaceChildren(...kids);
+  const cat = v === 'detail' && lieux.find(x => x.id === sel)?.cat;
+  $('sheet').dataset.view = v; $('scene').innerHTML = cat ? scene(cat) : ''; $('sheet').style.setProperty('--accent', cat ? CATS[cat].c : 'var(--main)');
   $('sheet').hidden = false; $('sheetBody').scrollTop = 0; pushBack(); $('sheetTitle').focus({ preventScroll: true });
 }
 function hideAll() { view = null; $('sheet').hidden = true; endPlacing(); endDraw(); if (sel) { sel = null; render(); } }
@@ -169,7 +209,7 @@ function drawList() {
   const vis = visibles().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   $('sheetTitle').textContent = vis.length ? compte(vis) : 'Aucun lieu';
   $('sheetBody').replaceChildren(...(vis.length ? vis.map(p => el('button', { className: 'item', onclick: () => showDetail(p.id) }, dot(p.cat),
-    el('span', { className: 't' }, el('b', { textContent: p.nom }), el('small', { textContent: [CATS[p.cat].nom, p.trace && km(p.dist), p.date && frDate(p.date)].filter(Boolean).join(', ') })),
+    el('span', { className: 't' }, el('b', { textContent: p.nom }), el('small', { textContent: [CATS[p.cat].nom, p.trace && km(p.dist), p.date && frDate(p.date, 'short')].filter(Boolean).join(', ') })),
     p.etoiles ? el('span', { className: 'stars', textContent: p.etoiles + ' ★' }) : ''))
     : [el('p', { textContent: lieux.length ? 'Aucun lieu ne correspond à la recherche et aux catégories affichées.' : 'Appuyez longuement sur la carte, ou sur « Ajouter », pour enregistrer le premier.' })]));
 }
@@ -178,7 +218,7 @@ $('listBtn').onclick = showList;
 
 function focusPoint(p) {
   map.stop();
-  if (p.trace) { map.fitBounds(L.latLngBounds(p.trace.flat()), { paddingTopLeft: [30, 150], paddingBottomRight: [30, Math.min($('sheet').offsetHeight + 20, innerHeight - 260)], maxZoom: 16, animate: false }); return; }
+  if (p.trace) { map.fitBounds(L.latLngBounds(p.trace.flat()), { paddingTopLeft: [40, 118], paddingBottomRight: [30, Math.min($('sheet').offsetHeight + 20, innerHeight - 200)], maxZoom: 16, animate: false }); return; }
   const z = Math.max(map.getZoom(), 13), pt = map.project([p.lat, p.lng], z).add([0, innerHeight * .22]);
   map.setView(map.unproject(pt, z), z);
 }
@@ -188,8 +228,9 @@ function showDetail(id) {
   if (p.etoiles) { const s = el('p', { className: 'stars', textContent: stars(p.etoiles) }); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${p.etoiles} sur 5`); kids.push(s); }
   if (p.trace) {
     const f = (t, v) => el('div', {}, el('b', { textContent: v }), el('small', { textContent: t }));
-    kids.push(el('div', { className: 'chiffres' }, f('Distance', km(p.dist)), ...(p.dplus == null ? [] : [f('Montée', p.dplus + ' m'), f('Descente', p.dmoins + ' m')])));
+    kids.push(el('div', { className: 'chiffres' }, f('Distance', km(p.dist)), ...(p.dplus == null ? [] : [f('Montée', p.dplus.toLocaleString('fr-FR') + ' m'), f('Descente', p.dmoins.toLocaleString('fr-FR') + ' m')])));
   }
+  if (p.trace) kids.push(profil(p));
   if (p.note) kids.push(el('p', { className: 'note', textContent: p.note }));
   const del = el('button', { className: 'bad', textContent: 'Supprimer' });
   let sure = false;
@@ -198,7 +239,7 @@ function showDetail(id) {
     try { await tx('readwrite', s => s.delete(id)); } catch { return toast('La suppression a échoué.'); }
     lieux = lieux.filter(x => x.id !== id); closeSheet(); render(); toast(p.trace ? 'Rando supprimée.' : 'Lieu supprimé.');
   };
-  kids.push(el('div', { className: 'row' }, el('a', { href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`, target: '_blank', rel: 'noopener', textContent: p.trace ? 'Aller au départ' : 'Y aller' }), el('button', { textContent: 'Modifier', onclick: () => showForm(p) })),
+  kids.push(el('div', { className: 'row' }, el('a', { href: `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`, target: '_blank', rel: 'noopener', className: 'main', innerHTML: svg(ICO.aller) + (p.trace ? 'Aller au départ' : 'Y aller') }), el('button', { innerHTML: svg(ICO.modif) + 'Modifier', onclick: () => showForm(p) })),
     el('div', { className: 'row' }, ...(!p.trace ? [el('button', { textContent: 'Déplacer', onclick: () => startPlacing(p) })] : p.dessin ? [el('button', { textContent: 'Reprendre le tracé', onclick: () => startDraw(p) })] : []), del));
   openSheet('detail', p.nom, ...kids); focusPoint(p); render();
 }
@@ -234,7 +275,7 @@ function showForm(p) {
 
 /* ---------- Placer un point ---------- */
 let placing = null;
-$('cross').innerHTML = pinSvg('#0b5f68', CATS.autre.ico);
+$('cross').innerHTML = pinSvg('var(--main)', CATS.autre.ico);
 function startPlacing(p) {
   $('sheet').hidden = true; view = null; placing = p; document.body.classList.add('place'); $('cross').hidden = $('placing').hidden = false; pushBack();
   if (p.id) map.setView([p.lat, p.lng], Math.max(map.getZoom(), 15), { animate: false });
@@ -329,7 +370,7 @@ function endDraw() { if (!draw) return; draw = null; document.body.classList.rem
 function addPoint(ll) { draw.pts.push([+ll.lat.toFixed(5), +ll.lng.toFixed(5)]); draw.change = true; paintDraw(); }
 function paintDraw() {
   const { pts } = draw; ligne.clearLayers();
-  for (const [color, weight] of [['#fff', 9], [CATS.rando.c, 5]]) L.polyline(pts, { color, weight, interactive: false }).addTo(ligne);
+  for (const [color, weight] of [['var(--lisere)', 9], [CATS.rando.c, 5]]) L.polyline(pts, { color, weight, interactive: false }).addTo(ligne);
   pts.forEach((q, i) => L.circleMarker(q, { radius: i === pts.length - 1 ? 8 : 5, color: CATS.rando.c, weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(ligne));
   info.textContent = pts.length ? `${km(longueur(pts))}. Touchez la carte pour continuer le parcours.` : 'Touchez la carte au point de départ, puis le long du parcours.';
   undoBtn.disabled = !pts.length; okBtn.disabled = pts.length < 2;
@@ -384,7 +425,10 @@ function blocIle() {
 let majIle = () => {};
 $('menuBtn').onclick = () => {
   const fonds = el('div', { className: 'row' }, ...Object.entries(FONDS).map(([k, f]) => { const b = el('button', { className: k === fond ? 'main' : '', textContent: f.nom, onclick() { setFond(k); closeSheet(); } }); b.setAttribute('aria-pressed', k === fond); return b; }));
-  openSheet('menu', 'Carte et sauvegarde', fonds, el('h3', { textContent: 'Carte sans réseau' }), 'caches' in self ? blocIle() : el('p', { textContent: 'Ce navigateur ne permet pas de garder la carte.' }), el('h3', { textContent: 'Mes données' }),
+  const themes = el('div', { className: 'row', id: 'themes' }, ...Object.entries(THEMES).map(([k, nom]) => { const b = el('button', { textContent: nom, onclick() { setTheme(k); peindre(); } }); b.dataset.k = k; return b; }));
+  const peindre = () => { for (const b of themes.children) { b.className = b.dataset.k === theme ? 'main' : ''; b.setAttribute('aria-pressed', b.dataset.k === theme); } };
+  peindre();
+  openSheet('menu', 'Carte et réglages', el('h3', { textContent: 'Fond de carte' }), fonds, el('h3', { textContent: 'Apparence' }), themes, el('h3', { textContent: 'Carte sans réseau' }), 'caches' in self ? blocIle() : el('p', { textContent: 'Ce navigateur ne permet pas de garder la carte.' }), el('h3', { textContent: 'Mes données' }),
     el('p', { textContent: "Vos lieux sont enregistrés uniquement sur ce téléphone. Gardez une copie de temps en temps." }),
     el('div', { className: 'row' }, el('button', { textContent: 'Enregistrer une copie', onclick: exporter }), el('button', { textContent: 'Reprendre une copie', onclick: () => $('file').click() })));
 };
