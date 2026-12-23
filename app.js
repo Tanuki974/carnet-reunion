@@ -329,4 +329,12 @@ $('file').onchange = async e => {
 /* ---------- Démarrage ---------- */
 if (history.state?.ouvert) history.replaceState(null, '');
 tx('readonly', s => s.getAll()).then(r => { lieux = r; render(); }, () => toast('Impossible de lire les lieux enregistrés sur ce téléphone.'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Une nouvelle version s'installe seule : la page se recharge, sauf si une saisie est en cours.
+  let avant = !!navigator.serviceWorker.controller, attente = false;
+  const occupe = () => view || placing || draw;
+  const recharger = () => { if (attente && !occupe()) { attente = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avant) { attente = true; recharger(); } avant = true; });
+  setInterval(recharger, 3000);
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }), () => {});
+}
