@@ -35,8 +35,64 @@ async function tx(mode, fn) {
 const ILE = L.latLngBounds([-21.40, 55.21], [-20.86, 55.84]);
 const ign = (layer, format) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&FORMAT=${format}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const opts = { maxZoom: 19, attribution: '© <a href="https://geoservices.ign.fr/">IGN</a>' };
+/* ---------- Carte de l'île gardée sur le téléphone : quelques gros fichiers et un index des tuiles ---------- */
+const ile = {
+  cache: 'carte-ile-1', index: null, lots: [], etat: 'absente', part: 0,
+  async ouvrir() {
+    const c = await caches.open(this.cache), j = await c.match('carte/ile.json');
+    if (!j) return false;
+    const index = await j.json(), lots = [];
+    for (let i = 0; i < index.lots.length; i++) { const r = await c.match(`carte/ile-${i}.bin`), b = r && await r.blob(); if (b?.size !== index.lots[i]) return false; lots.push(b); }
+    this.index = index; this.lots = lots; this.etat = 'prete'; return true;
+  },
+  // Adresse locale de la tuile, ou de la portion d'une tuile moins détaillée si le zoom dépasse celui de la carte.
+  tuile(z, x, y) {
+    if (!this.index) return null;
+    const d = Math.max(0, z - this.index.zoomMax), n = 2 ** d, t = this.index.tuiles[`${z - d}/${Math.floor(x / n)}/${Math.floor(y / n)}`];
+    return t ? { url: URL.createObjectURL(this.lots[t[0]].slice(t[1], t[1] + t[2], 'image/webp')), n, dx: x % n, dy: y % n } : null;
+  },
+  async telecharger(maj) {
+    this.etat = 'encours'; this.part = 0; maj();
+    try {
+      navigator.storage?.persist?.().catch(() => {});
+      const c = await caches.open(this.cache), prendre = async u => { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw Error('reseau'); return r; };
+      const j = await prendre('carte/ile.json'), index = await j.clone().json(), total = index.lots.reduce((a, b) => a + b, 0);
+      let fait = 0;
+      for (let i = 0; i < index.lots.length; i++) {
+        const u = `carte/ile-${i}.bin`, deja = await c.match(u);
+        if (deja && (await deja.blob()).size === index.lots[i]) { fait += index.lots[i]; continue; }
+        const lecteur = (await prendre(u)).body.getReader(), bouts = []; let recu = 0;
+        for (;;) { const { done, value } = await lecteur.read(); if (done) break; bouts.push(value); recu += value.length; this.part = (fait + recu) / total; maj(); }
+        if (recu !== index.lots[i]) throw Error('reseau');
+        await c.put(u, new Response(new Blob(bouts))); fait += recu;
+      }
+      await c.put('carte/ile.json', j);
+      if (!await this.ouvrir()) throw Error('lecture');
+      redessiner(); toast("La carte de l'île est sur votre téléphone.");
+    } catch (e) {
+      this.etat = 'absente';
+      toast(e.name === 'QuotaExceededError' ? "Il n'y a pas assez de place libre sur le téléphone." : 'Le téléchargement a été interrompu. Relancez-le : il reprendra où il en était.');
+    }
+    maj();
+  },
+  async effacer(maj) { await caches.delete(this.cache); this.index = null; this.lots = []; this.etat = 'absente'; redessiner(); maj(); toast('La carte sans réseau est effacée. Vos lieux sont toujours là.'); },
+};
+// Plan : la carte du téléphone d'abord ; au-delà de son détail, elle s'affiche agrandie, puis l'IGN la remplace s'il y a du réseau.
+const PlanLayer = L.GridLayer.extend({
+  createTile(c, done) {
+    const box = el('div'), loc = ile.tuile(c.z, c.x, c.y);
+    let fini = false; const fin = err => { if (!fini) { fini = true; done(err, box); } };
+    const pose = (url, n, dx, dy, ok, ko) => { const i = el('img', { alt: '' }); i.style.cssText = `position:absolute;width:${256 * n}px;height:${256 * n}px;left:${-256 * dx}px;top:${-256 * dy}px`; i.onload = () => { n > 1 ? box.prepend(i) : box.append(i); ok(); }; i.onerror = ko; i.src = url; };
+    box.style.overflow = 'hidden';
+    if (loc) { const libere = () => URL.revokeObjectURL(loc.url); pose(loc.url, loc.n, loc.dx, loc.dy, () => { libere(); fin(null); }, () => { libere(); fin(Error('tuile')); }); }
+    if (!loc || loc.n > 1) pose(L.Util.template(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), c), 1, 0, 0, () => fin(null), () => { if (!loc) fin(Error('reseau')); });
+    return box;
+  },
+});
+// redraw() de Leaflet se trompe de tuiles aux demi-zooms : on retire puis on remet le plan.
+const redessiner = () => { const l = FONDS.plan.layer; if (map.hasLayer(l)) { l.remove(); l.addTo(map); } };
 const FONDS = {
-  plan: { nom: 'Plan', layer: L.tileLayer(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), opts) },
+  plan: { nom: 'Plan', layer: new PlanLayer(opts) },
   photo: { nom: 'Vue aérienne', layer: L.tileLayer(ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), opts) },
 };
 const map = L.map('map', { zoomControl: false, maxBounds: ILE.pad(.6), maxBoundsViscosity: .8, minZoom: 9, maxZoom: 19, zoomSnap: .5 });
@@ -45,8 +101,13 @@ map.fitBounds(ILE);
 let fond = localStorage.getItem('fond') === 'photo' ? 'photo' : 'plan';
 FONDS[fond].layer.addTo(map);
 let tileWarned = false;
-for (const f of Object.values(FONDS)) f.layer.on('tileerror', () => { if (!tileWarned) { tileWarned = true; toast('Le fond de carte ne se charge pas. Vos lieux restent disponibles.'); } });
-function setFond(k) { map.removeLayer(FONDS[fond].layer); fond = k; FONDS[k].layer.addTo(map); localStorage.setItem('fond', k); }
+const ilePrete = ('caches' in self ? ile.ouvrir() : Promise.resolve(false)).then(ok => { if (ok) redessiner(); }, () => {});
+for (const [k, f] of Object.entries(FONDS)) f.layer.on('tileerror', async () => {
+  await ilePrete;
+  if (tileWarned || (k === 'plan' && ile.index)) return; tileWarned = true;
+  toast(k === 'photo' ? 'La vue aérienne demande du réseau. Passez au plan dans le menu.' : 'Le fond de carte ne se charge pas. Vos lieux restent disponibles.');
+});
+function setFond(k) { map.removeLayer(FONDS[fond].layer); fond = k; tileWarned = false; FONDS[k].layer.addTo(map); localStorage.setItem('fond', k); }
 
 /* ---------- Lieux ---------- */
 let lieux = [], sel = null;
@@ -297,9 +358,33 @@ function locate() {
 $('gpsBtn').onclick = async () => { const c = await locate(); if (c) map.setView(c, Math.max(map.getZoom(), 15)); };
 
 /* ---------- Fond de carte et sauvegarde ---------- */
+const TAILLE = '29 Mo';
+function blocIle() {
+  const box = el('div'), txt = el('p'), row = el('div', { className: 'row' }), barre = el('progress', { max: 1 });
+  barre.setAttribute('aria-label', 'Téléchargement de la carte');
+  let vu = null;
+  const maj = () => {
+    barre.value = ile.part;
+    if (ile.etat === 'encours') txt.textContent = `Téléchargement : ${Math.round(ile.part * 100)} %. Gardez l'application ouverte.`;
+    if (vu === ile.etat) return; vu = ile.etat;
+    if (vu === 'encours') return box.replaceChildren(txt, barre);
+    if (vu === 'prete') {
+      txt.textContent = "La carte de l'île est sur ce téléphone : elle s'affiche même sans réseau.";
+      const b = el('button', { className: 'bad', textContent: `Effacer la carte (${TAILLE})` }); let sur = false;
+      b.onclick = () => { if (!sur) { sur = true; b.textContent = "Confirmer l'effacement"; return; } ile.effacer(() => majIle()); };
+      row.replaceChildren(b);
+    } else {
+      txt.textContent = 'Téléchargez le plan de toute l\'île pour marcher sans réseau. À faire une seule fois, de préférence en Wi-Fi.';
+      row.replaceChildren(el('button', { textContent: `Télécharger la carte (${TAILLE})`, onclick: () => ile.telecharger(() => majIle()) }));
+    }
+    box.replaceChildren(txt, row);
+  };
+  majIle = () => maj(); maj(); return box;
+}
+let majIle = () => {};
 $('menuBtn').onclick = () => {
   const fonds = el('div', { className: 'row' }, ...Object.entries(FONDS).map(([k, f]) => { const b = el('button', { className: k === fond ? 'main' : '', textContent: f.nom, onclick() { setFond(k); closeSheet(); } }); b.setAttribute('aria-pressed', k === fond); return b; }));
-  openSheet('menu', 'Carte et sauvegarde', fonds,
+  openSheet('menu', 'Carte et sauvegarde', fonds, el('h3', { textContent: 'Carte sans réseau' }), 'caches' in self ? blocIle() : el('p', { textContent: 'Ce navigateur ne permet pas de garder la carte.' }), el('h3', { textContent: 'Mes données' }),
     el('p', { textContent: "Vos lieux sont enregistrés uniquement sur ce téléphone. Gardez une copie de temps en temps." }),
     el('div', { className: 'row' }, el('button', { textContent: 'Enregistrer une copie', onclick: exporter }), el('button', { textContent: 'Reprendre une copie', onclick: () => $('file').click() })));
 };
@@ -332,7 +417,7 @@ tx('readonly', s => s.getAll()).then(r => { lieux = r; render(); }, () => toast(
 if ('serviceWorker' in navigator) {
   // Une nouvelle version s'installe seule : la page se recharge, sauf si une saisie est en cours.
   let avant = !!navigator.serviceWorker.controller, attente = false;
-  const occupe = () => view || placing || draw;
+  const occupe = () => view || placing || draw || ile.etat === 'encours';
   const recharger = () => { if (attente && !occupe()) { attente = false; location.reload(); } };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (avant) { attente = true; recharger(); } avant = true; });
   setInterval(recharger, 3000);

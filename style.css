@@ -70,3 +70,5 @@ h3{font-size:17px;margin:18px 0 0}h3:first-child{margin-top:4px}#sheet h3+.row{m
 #drawing .row+.row{margin-top:8px}
 button:disabled{opacity:.45}
 .chiffres{display:flex;flex-wrap:wrap;gap:8px 28px}.chiffres b{display:block;font-size:20px}
+progress{width:100%;height:14px;accent-color:var(--main)}
+#sheet h3+div p{margin:6px 0 0}#sheet h3+div .row{margin-top:10px}
